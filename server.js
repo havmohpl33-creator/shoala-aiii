@@ -5,6 +5,8 @@ const crypto = require("crypto");
 const path = require("path");
 
 const app = express();
+// Render terminates HTTPS at its proxy; trust it so secure session cookies work.
+app.set("trust proxy", 1);
 const PORT = process.env.PORT || 3000;
 const APP_BASE_URL = (process.env.APP_BASE_URL || "https://shoala-ai.onrender.com").replace(/\/$/, "");
 const GOOGLE_REDIRECT_URI = `${APP_BASE_URL}/auth/google/callback`;
