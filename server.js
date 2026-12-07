@@ -5,7 +5,6 @@ const crypto = require("crypto");
 const path = require("path");
 
 const app = express();
-// Render terminates HTTPS at its proxy; trust it so secure session cookies work.
 app.set("trust proxy", 1);
 const PORT = process.env.PORT || 3000;
 const APP_BASE_URL = (process.env.APP_BASE_URL || "https://shoala-ai.onrender.com").replace(/\/$/, "");
@@ -47,7 +46,14 @@ app.get("/auth/google", (req, res) => {
   }
 
   const state = crypto.randomBytes(32).toString("hex");
-  // Keep OAuth state in a short-lived, first-party cookie so callback validation\n  // does not depend on the in-memory Express session surviving the redirect.\n  res.cookie("shoala_oauth_state", state, { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 10 * 60 * 1000 });\n  req.session.googleOAuthState = state;\n
+  res.cookie("shoala_oauth_state", state, {
+    httpOnly: true,
+    secure: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 10 * 60 * 1000
+  });
+
   const authUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   authUrl.search = new URLSearchParams({
     client_id: clientId,
@@ -60,19 +66,35 @@ app.get("/auth/google", (req, res) => {
     state
   }).toString();
 
-  req.session.save(err => {
-    if (err) return res.status(500).send("تعذر بدء تسجيل الدخول. حاول مجددًا.");
-    res.redirect(authUrl.toString());
-  });
+  res.redirect(authUrl.toString());
 });
 
 app.get("/auth/google/callback", async (req, res) => {
   const { code, state, error } = req.query;
+  const cookies = Object.fromEntries(
+    String(req.headers.cookie || "")
+      .split(";")
+      .map(part => part.trim())
+      .filter(Boolean)
+      .map(part => {
+        const index = part.indexOf("=");
+        return index < 0
+          ? [part, ""]
+          : [part.slice(0, index), decodeURIComponent(part.slice(index + 1))];
+      })
+  );
+  const savedState = cookies.shoala_oauth_state;
+  res.clearCookie("shoala_oauth_state", {
+    httpOnly: true,
+    secure: true,
+    sameSite: "lax",
+    path: "/"
+  });
+
   if (error) return res.status(400).send("تم إلغاء ربط YouTube أو رفض الإذن من Google.");
-  if (!code || !state || !req.session.googleOAuthState || state !== req.session.googleOAuthState) {
+  if (!code || !state || !savedState || state !== savedState) {
     return res.status(400).send("تعذر التحقق من طلب تسجيل الدخول. ارجع إلى شعلة AI وحاول مجددًا.");
   }
-  delete req.session.googleOAuthState;
 
   try {
     const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
