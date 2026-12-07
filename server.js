@@ -39,6 +39,70 @@ app.get("/api/status", (req, res) => res.json({
   note: "YouTube OAuth connection is stored in the current server session for initial testing."
 }));
 
+app.get("/api/youtube/channel", async (req, res) => {
+  const tokens = req.session.youtubeTokens;
+  if (!tokens || !tokens.access_token) {
+    return res.status(401).json({ error: "حساب YouTube غير متصل. أعد الربط أولًا." });
+  }
+
+  try {
+    let accessToken = tokens.access_token;
+    if (tokens.expiry_date && Date.now() >= tokens.expiry_date - 60000) {
+      if (!tokens.refresh_token) {
+        return res.status(401).json({ error: "انتهت صلاحية الاتصال. أعد ربط YouTube." });
+      }
+      const refreshResponse = await fetch("https://oauth2.googleapis.com/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          client_id: process.env.GOOGLE_CLIENT_ID,
+          client_secret: process.env.GOOGLE_CLIENT_SECRET,
+          refresh_token: tokens.refresh_token,
+          grant_type: "refresh_token"
+        })
+      });
+      const refreshed = await refreshResponse.json();
+      if (!refreshResponse.ok || !refreshed.access_token) {
+        console.error("Google token refresh failed:", refreshed.error || refreshResponse.status);
+        return res.status(401).json({ error: "تعذر تجديد الاتصال. أعد ربط YouTube." });
+      }
+      accessToken = refreshed.access_token;
+      req.session.youtubeTokens = {
+        ...tokens,
+        access_token: accessToken,
+        expiry_date: Date.now() + Number(refreshed.expires_in || 3600) * 1000
+      };
+      await new Promise((resolve, reject) => req.session.save(err => err ? reject(err) : resolve()));
+    }
+
+    const response = await fetch("https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&mine=true", {
+      headers: { Authorization: `Bearer ${accessToken}` }
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      console.error("YouTube channel API failed:", result.error?.status || response.status);
+      return res.status(response.status === 401 ? 401 : 502).json({
+        error: response.status === 401 ? "انتهت صلاحية الاتصال. أعد ربط YouTube." : "تعذر جلب بيانات القناة. تحقق من تفعيل YouTube Data API."
+      });
+    }
+    if (!result.items || !result.items.length) {
+      return res.status(404).json({ error: "لم نعثر على قناة YouTube مرتبطة بهذا الحساب." });
+    }
+
+    const channel = result.items[0];
+    res.json({
+      title: channel.snippet?.title || "قناتك",
+      customUrl: channel.snippet?.customUrl || null,
+      subscribers: channel.statistics?.hiddenSubscriberCount ? null : channel.statistics?.subscriberCount || "0",
+      views: channel.statistics?.viewCount || "0",
+      videos: channel.statistics?.videoCount || "0"
+    });
+  } catch (err) {
+    console.error("YouTube channel fetch error:", err.message);
+    res.status(500).json({ error: "حدث خطأ أثناء جلب بيانات القناة." });
+  }
+});
+
 app.get("/auth/google", (req, res) => {
   const clientId = process.env.GOOGLE_CLIENT_ID;
   if (!clientId || !process.env.GOOGLE_CLIENT_SECRET) {
