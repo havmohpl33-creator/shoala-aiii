@@ -27,8 +27,7 @@ async function loadYouTubeChannel() {
 }
 
 fetch("/api/status").then(r=>r.json()).then(data=>{
-  const count=Number(data.connected.youtube)+Number(data.connected.instagram);
-  document.getElementById("connected-count").textContent=count+"/2";
+  document.getElementById("connected-count").textContent=(data.connected.youtube ? "1/1" : "0/1");
   if(data.connected.youtube){
     document.getElementById("youtube-status").textContent="متصل بحساب Google";
     document.getElementById("youtube-badge").textContent="مرتبط";
