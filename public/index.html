@@ -8,35 +8,34 @@
 <body>
   <aside class="sidebar">
     <div class="brand"><span class="flame">✦</span><div><b>شعلة AI</b><small>استوديو المحتوى الذكي</small></div></div>
-    <nav><a class="active" href="#overview">نظرة عامة</a><a href="#calendar">خطة المحتوى</a><a href="#accounts">الحسابات</a><a href="#comments">التعليقات</a><a href="#settings">الإعدادات</a></nav>
+    <nav><a class="active" href="#overview">نظرة عامة</a><a href="#calendar">خطة المحتوى</a><a href="#accounts">قناة YouTube</a><a href="#comments">التعليقات</a><a href="#settings">الإعدادات</a></nav>
     <div class="side-note">اصنع محتوى يترك أثرًا.</div>
   </aside>
   <main>
-    <header><div><span class="eyebrow">لوحة التحكم</span><h1>مرحبًا بك في شعلة AI</h1><p>إدارة محتوى YouTube وInstagram من مكان واحد.</p></div><span class="status"><i></i> مساحة العمل جاهزة</span></header>
+    <header><div><span class="eyebrow">لوحة التحكم</span><h1>مرحبًا بك في شعلة AI</h1><p>إدارة قناتك على YouTube من مكان واحد.</p></div><span class="status"><i></i> مساحة العمل جاهزة</span></header>
     <section class="stats" id="overview">
       <article><span>الفيديوهات اليومية</span><strong>02</strong><small>عربي + English</small></article>
       <article><span>المنشورات اليومية</span><strong>02</strong><small>محتوى توعوي</small></article>
-      <article><span>الحسابات المرتبطة</span><strong id="connected-count">0/2</strong><small>بانتظار الربط الرسمي</small></article>
+      <article><span>القنوات المرتبطة</span><strong id="connected-count">0/1</strong><small>قناة YouTube واحدة</small></article>
     </section>
     <section class="panel" id="calendar"><div class="section-head"><div><span class="eyebrow">جدول الإنتاج</span><h2>خطة المحتوى اليومية</h2></div><span class="tag">تحتاج موافقتك</span></div>
       <div class="content-row"><div class="number">01</div><div><b>فيديو توعوي</b><p>النجاة والسلامة · رسوم متحركة</p></div><span class="lang">AR</span><span class="pending">مسودة مقترحة</span></div>
       <div class="content-row"><div class="number">02</div><div><b>فيديو معلوماتي</b><p>كيف تعمل الأشياء؟ · أنيميشن</p></div><span class="lang">EN</span><span class="pending">مسودة مقترحة</span></div>
       <div class="content-row"><div class="number">03</div><div><b>منشور اليوم</b><p>معلومة سريعة قابلة للمشاركة</p></div><span class="lang">AR</span><span class="pending">مسودة مقترحة</span></div>
       <div class="content-row"><div class="number">04</div><div><b>منشور اليوم</b><p>Safety tip of the day</p></div><span class="lang">EN</span><span class="pending">مسودة مقترحة</span></div>
-      <button id="approve-plan" class="primary">اعتماد الخطة</button><p id="plan-message" class="hint">هذه خطة تجريبية؛ لا يتم النشر قبل ربط الحسابات ومراجعة المحتوى.</p>
+      <button id="approve-plan" class="primary">اعتماد الخطة</button><p id="plan-message" class="hint">هذه خطة تجريبية؛ لا يتم النشر قبل تجهيز المحتوى وربط صلاحيات النشر ومراجعتك.</p>
     </section>
     <section class="two-col">
-      <article class="panel" id="accounts"><div class="section-head"><div><span class="eyebrow">المنصات</span><h2>حساباتك</h2></div></div>
+      <article class="panel" id="accounts"><div class="section-head"><div><span class="eyebrow">المنصة</span><h2>قناة YouTube</h2></div></div>
         <div class="account"><div class="platform yt">▶</div><div><b>YouTube</b><p id="youtube-status">غير متصل</p></div><span class="offline" id="youtube-badge">غير مربوط</span></div>
         <a class="primary" href="/auth/google" style="display:inline-block;text-decoration:none;margin-top:14px">ربط YouTube بحساب Google</a>
         <div style="margin-top:16px">
           <button id="load-youtube-channel" class="primary" type="button">جلب بيانات القناة</button>
           <div id="youtube-channel-data" class="hint" aria-live="polite">اضغط لجلب اسم القناة والمشاهدات والمشتركين.</div>
         </div>
-        <div class="account"><div class="platform ig">◎</div><div><b>Instagram</b><p>حساب احترافي</p></div><span class="offline">غير مربوط</span></div>
         <p class="hint">لن نطلب كلمة مرورك. ستسجل الدخول عبر Google الرسمي وتختار الصلاحيات بنفسك.</p>
       </article>
-      <article class="panel" id="comments"><div class="section-head"><div><span class="eyebrow">التفاعل</span><h2>إدارة التعليقات</h2></div></div><div class="empty">ستظهر التعليقات بعد إعداد صلاحيات الحساب.</div></article>
+      <article class="panel" id="comments"><div class="section-head"><div><span class="eyebrow">التفاعل</span><h2>إدارة التعليقات</h2></div></div><div class="empty">ستظهر التعليقات بعد إعداد صلاحيات YouTube المطلوبة.</div></article>
     </section>
     <section class="panel" id="settings"><span class="eyebrow">التفضيلات</span><h2>إعدادات شعلة AI</h2><div class="settings-grid"><div><b>المجال</b><p>النجاة · التوعية · المعلومات · كيف تعمل الأشياء</p></div><div><b>اللغات</b><p>العربية والإنجليزية</p></div><div><b>الأسلوب</b><p>أنيميشن ورسوم توضيحية</p></div><div><b>النشر</b><p>بعد إعداد الخطة وموافقتك</p></div></div></section>
     <footer>شعلة AI · نسخة أولية قابلة للتطوير</footer>
