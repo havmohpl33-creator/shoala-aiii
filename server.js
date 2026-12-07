@@ -47,8 +47,7 @@ app.get("/auth/google", (req, res) => {
   }
 
   const state = crypto.randomBytes(32).toString("hex");
-  req.session.googleOAuthState = state;
-
+  // Keep OAuth state in a short-lived, first-party cookie so callback validation\n  // does not depend on the in-memory Express session surviving the redirect.\n  res.cookie("shoala_oauth_state", state, { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 10 * 60 * 1000 });\n  req.session.googleOAuthState = state;\n
   const authUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   authUrl.search = new URLSearchParams({
     client_id: clientId,
