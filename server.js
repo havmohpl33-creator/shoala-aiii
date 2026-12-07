@@ -33,8 +33,7 @@ app.get("/api/health", (_req, res) => res.json({ ok: true, app: "Shoala AI" }));
 
 app.get("/api/status", (req, res) => res.json({
   connected: {
-    youtube: Boolean(req.session.youtubeTokens && req.session.youtubeTokens.access_token),
-    instagram: false
+    youtube: Boolean(req.session.youtubeTokens && req.session.youtubeTokens.access_token)
   },
   note: "YouTube OAuth connection is stored in the current server session for initial testing."
 }));
