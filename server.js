@@ -355,9 +355,19 @@ app.post("/api/ai/video/:taskId/upload", async (req, res) => {
     const boundary = "shoala_" + crypto.randomBytes(12).toString("hex");
     const title = String(req.body?.title || savedTask.title || "فيديو توعوي").trim().slice(0, 100);
     const description = String(req.body?.description || savedTask.description || "").trim().slice(0, 5000);
+    const scheduledAtInput = String(req.body?.publishAt || "").trim();
+    const uploadStatus = { privacyStatus: "private" };
+    if (scheduledAtInput) {
+      if (!req.session.contentPlan?.approved) return res.status(403).json({ error: "اعتمد خطة المحتوى أولًا قبل الجدولة." });
+      const scheduledAt = new Date(scheduledAtInput);
+      if (!Number.isFinite(scheduledAt.getTime()) || scheduledAt.getTime() < Date.now() + 10 * 60 * 1000) {
+        return res.status(400).json({ error: "اختر موعدًا مستقبليًا لا يقل عن 10 دقائق من الآن." });
+      }
+      uploadStatus.publishAt = scheduledAt.toISOString();
+    }
     const metadata = {
       snippet: { title, description, categoryId: "27" },
-      status: { privacyStatus: "private" }
+      status: uploadStatus
     };
     const body = Buffer.concat([
       Buffer.from(`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: video/mp4\r\n\r\n`),
@@ -369,7 +379,13 @@ app.post("/api/ai/video/:taskId/upload", async (req, res) => {
       headers: { "Content-Type": `multipart/related; boundary=${boundary}` },
       body
     });
-    res.json({ ok: true, videoId: uploaded.id, message: "تم رفع الفيديو الناتج إلى قناتك كخاص. راجعه قبل جدولة نشره." });
+    res.json({
+      ok: true,
+      videoId: uploaded.id,
+      message: uploadStatus.publishAt
+        ? "تم رفع الفيديو وجدولته على YouTube للموعد المحدد."
+        : "تم رفع الفيديو إلى قناتك كخاص. راجعه قبل نشره."
+    });
   } catch (err) {
     res.status(err.status || 500).json({ error: err.message || "تعذر رفع الفيديو الناتج إلى YouTube." });
   }
