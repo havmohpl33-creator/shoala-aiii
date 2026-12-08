@@ -240,6 +240,30 @@ async function youtubeRequest(req, url, options = {}) {
   return data;
 }
 
+app.get("/api/youtube/analytics", async (req, res) => {
+  try {
+    const end = new Date();
+    end.setUTCDate(end.getUTCDate() - 1);
+    const start = new Date(end);
+    start.setUTCDate(start.getUTCDate() - 27);
+    const date = value => value.toISOString().slice(0, 10);
+    const params = new URLSearchParams({
+      ids: "channel==MINE",
+      startDate: date(start),
+      endDate: date(end),
+      metrics: "views,estimatedMinutesWatched,averageViewDuration,subscribersGained",
+      dimensions: "day",
+      sort: "day"
+    });
+    const report = await youtubeRequest(req, "https://youtubeanalytics.googleapis.com/v2/reports?" + params.toString());
+    const headers = (report.columnHeaders || []).map(header => header.name);
+    const rows = (report.rows || []).map(row => Object.fromEntries(headers.map((key, index) => [key, row[index]])));
+    res.json({ startDate: date(start), endDate: date(end), headers, rows });
+  } catch (err) {
+    res.status(err.status || 500).json({ error: err.message || "تعذر تحميل تحليلات القناة." });
+  }
+});
+
 app.get("/api/youtube/videos", async (req, res) => {
   try {
     const channel = await youtubeRequest(req, "https://www.googleapis.com/youtube/v3/channels?part=contentDetails&mine=true");
@@ -281,8 +305,20 @@ app.post("/api/youtube/upload", upload.single("video"), async (req, res) => {
     const title = String(req.body.title || "").trim();
     const description = String(req.body.description || "").trim();
     if (!title) return res.status(400).json({ error: "عنوان الفيديو مطلوب." });
+    const publishAtInput = String(req.body.publishAt || "").trim();
+    const videoStatus = { privacyStatus: "private" };
+    if (publishAtInput) {
+      if (!req.session.contentPlan?.approved) {
+        return res.status(403).json({ error: "اعتمد خطة المحتوى أولًا قبل جدولة النشر." });
+      }
+      const publishAt = new Date(publishAtInput);
+      if (!Number.isFinite(publishAt.getTime()) || publishAt.getTime() < Date.now() + 10 * 60 * 1000) {
+        return res.status(400).json({ error: "اختر موعدًا مستقبليًا لا يقل عن 10 دقائق من الآن." });
+      }
+      videoStatus.publishAt = publishAt.toISOString();
+    }
     const boundary = "shoala_" + crypto.randomBytes(12).toString("hex");
-    const metadata = { snippet: { title: title.slice(0, 100), description: description.slice(0, 5000), categoryId: "27" }, status: { privacyStatus: "private" } };
+    const metadata = { snippet: { title: title.slice(0, 100), description: description.slice(0, 5000), categoryId: "27" }, status: videoStatus };
     const body = Buffer.concat([
       Buffer.from(`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: ${req.file.mimetype || "application/octet-stream"}\r\n\r\n`),
       req.file.buffer,
@@ -291,7 +327,13 @@ app.post("/api/youtube/upload", upload.single("video"), async (req, res) => {
     const data = await youtubeRequest(req, "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=multipart&part=snippet,status", {
       method: "POST", headers: { "Content-Type": `multipart/related; boundary=${boundary}` }, body
     });
-    res.json({ ok: true, video: data, message: "تم رفع الفيديو كخاص. لن يصبح عامًا إلا بعد موافقة النشر." });
+    res.json({
+      ok: true,
+      video: data,
+      message: videoStatus.publishAt
+        ? "تم رفع الفيديو وجدولته على YouTube للموعد المحدد."
+        : "تم رفع الفيديو كخاص. لن يصبح عامًا إلا بعد موافقة النشر."
+    });
   } catch (err) { res.status(err.status || 500).json({ error: err.message }); }
 });
 
