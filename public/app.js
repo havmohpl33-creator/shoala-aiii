@@ -26,6 +26,46 @@ async function loadYouTubeChannel() {
   }
 }
 
+async function loadContentPlan() {
+  const message = document.getElementById("plan-message");
+  const button = document.getElementById("approve-plan");
+  try {
+    const response = await fetch("/api/content-plan");
+    const plan = await response.json();
+    if (!response.ok) throw new Error(plan.error || "تعذر تحميل الخطة.");
+    if (plan.approved) {
+      message.textContent = "تم اعتماد الخطة في " + new Date(plan.approvedAt).toLocaleString("ar") + ". لم يبدأ النشر؛ المحتوى يحتاج إلى التجهيز وصلاحيات النشر.";
+      button.textContent = "الخطة معتمدة ✓";
+      button.disabled = true;
+      button.classList.add("approved");
+    } else {
+      message.textContent = "هذه خطة مقترحة من 4 عناصر. راجع العناوين قبل الاعتماد؛ لا يتم النشر تلقائيًا.";
+      button.textContent = "اعتماد الخطة";
+    }
+  } catch (error) {
+    message.textContent = error.message;
+  }
+}
+
+async function approveContentPlan() {
+  const button = document.getElementById("approve-plan");
+  const message = document.getElementById("plan-message");
+  button.disabled = true;
+  button.textContent = "جارٍ حفظ الموافقة...";
+  try {
+    const response = await fetch("/api/content-plan/approve", { method: "POST" });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || "تعذر حفظ الموافقة.");
+    message.textContent = "تم حفظ موافقتك على الخطة. لم يتم نشر أي شيء؛ سنجهّز المحتوى قبل خطوة النشر.";
+    button.textContent = "الخطة معتمدة ✓";
+    button.classList.add("approved");
+  } catch (error) {
+    message.textContent = error.message;
+    button.disabled = false;
+    button.textContent = "إعادة المحاولة";
+  }
+}
+
 fetch("/api/status").then(r=>r.json()).then(data=>{
   document.getElementById("connected-count").textContent=(data.connected.youtube ? "1/1" : "0/1");
   if(data.connected.youtube){
@@ -41,7 +81,5 @@ if(new URLSearchParams(location.search).get("youtube")==="connected"){
 }
 
 document.getElementById("load-youtube-channel").addEventListener("click", loadYouTubeChannel);
-document.getElementById("approve-plan").addEventListener("click",()=>{
-  document.getElementById("plan-message").textContent="تم تسجيل موافقتك على الخطة التجريبية محليًا. النشر الفعلي غير مفعّل بعد.";
-  document.getElementById("approve-plan").textContent="تمت الموافقة ✓";
-});
+document.getElementById("approve-plan").addEventListener("click", approveContentPlan);
+loadContentPlan();
