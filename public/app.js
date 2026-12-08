@@ -106,6 +106,70 @@ async function uploadVideo(event) {
   finally { button.disabled = false; }
 }
 
+async function generateAnimatedShort(item, container, button) {
+  if (!confirm("سيتم إنشاء مقطع عمودي مدته 15 ثانية عبر Runway. قد يستهلك نحو 45 رصيدًا من Runway حسب سعر نموذج 720p. هل تريد المتابعة؟")) return;
+  button.disabled = true;
+  button.textContent = "جارٍ بدء التوليد...";
+  const status = document.createElement("p"); status.className = "muted-note"; status.textContent = "جارٍ إرسال طلب إنشاء الفيديو...";
+  container.append(status);
+  try {
+    const start = await fetch("/api/ai/video/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: item.title, description: item.description, language: item.language })
+    });
+    const started = await start.json();
+    if (!start.ok) throw new Error(started.error || "تعذر بدء التوليد.");
+    const taskId = started.taskId;
+    status.textContent = "تم بدء التوليد. قد يستغرق عدة دقائق...";
+    let finished = false;
+    for (let attempt = 0; attempt < 60; attempt++) {
+      await new Promise(resolve => setTimeout(resolve, 5000));
+      const check = await fetch("/api/ai/video/" + encodeURIComponent(taskId));
+      const state = await check.json();
+      if (!check.ok) throw new Error(state.error || "تعذر متابعة حالة التوليد.");
+      if (state.ready) { finished = true; break; }
+      if (state.failed) throw new Error("لم ينجح مزود الفيديو في إنشاء المقطع. يمكنك المحاولة لاحقًا.");
+      status.textContent = "الفيديو قيد الإنشاء... (" + (attempt + 1) + "/60)";
+    }
+    if (!finished) throw new Error("استغرق التوليد وقتًا أطول من المتوقع. أعد فتح المخطط وتحقق من حالة المهمة لاحقًا.");
+    status.textContent = "اكتمل المقطع. اختر رفعه كخاص أو جدولته بعد مراجعتك.";
+    const scheduleLabel = document.createElement("label");
+    scheduleLabel.textContent = "موعد النشر (اختياري)";
+    const schedule = document.createElement("input");
+    schedule.type = "datetime-local"; schedule.style.display = "block"; schedule.style.width = "100%"; schedule.style.margin = "8px 0"; schedule.style.padding = "10px";
+    scheduleLabel.append(schedule);
+    const upload = document.createElement("button");
+    upload.type = "button"; upload.className = "outline-btn"; upload.textContent = "رفع إلى YouTube كخاص";
+    upload.addEventListener("click", async () => {
+      if (!confirm(schedule.value ? "هل تريد رفع المقطع وجدولته في الموعد المحدد؟" : "هل تريد رفع المقطع إلى قناتك كفيديو خاص؟")) return;
+      upload.disabled = true; upload.textContent = "جارٍ الرفع...";
+      try {
+        const payload = {};
+        if (schedule.value) payload.publishAt = new Date(schedule.value).toISOString();
+        const response = await fetch("/api/ai/video/" + encodeURIComponent(taskId) + "/upload", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "تعذر رفع المقطع.");
+        status.textContent = result.message + " رابط الفيديو: https://www.youtube.com/watch?v=" + result.videoId;
+        upload.textContent = "تم الرفع ✓";
+        loadVideos();
+      } catch (error) {
+        status.textContent = error.message;
+        upload.disabled = false; upload.textContent = "إعادة محاولة الرفع";
+      }
+    });
+    container.append(scheduleLabel, upload);
+    button.textContent = "تم إنشاء المقطع";
+  } catch (error) {
+    status.textContent = error.message;
+    button.disabled = false; button.textContent = "إعادة المحاولة";
+  }
+}
+
 async function loadAnalytics() {
   const box = $("analytics-daily"), feedback = $("analytics-feedback");
   if (!box || !feedback) return;
@@ -210,6 +274,11 @@ function renderPlan(plan) {
         ? "HOOK (0–5s): Start with a clear question about: " + item.title + "\n\nINTRO (5–12s): Explain why this information matters. " + item.description + "\n\nMAIN (12–45s): Present three short, clearly illustrated points. Keep each point practical and avoid unsupported claims.\n\nSAFETY NOTE: Remind viewers to follow local emergency guidance and seek qualified help when needed.\n\nCLOSING: Ask viewers to save and share the video."
         : "الافتتاحية (0–5 ثوانٍ): ابدأ بسؤال يشد الانتباه حول: " + item.title + "\n\nالمقدمة (5–12 ثانية): وضّح أهمية المعلومة. " + item.description + "\n\nالمحتوى (12–45 ثانية): اعرض ثلاث نقاط قصيرة برسوم توضيحية، مع خطوات عملية واضحة.\n\nتنبيه السلامة: لا تقدّم معلومات غير مؤكدة، وذكّر المشاهد باتباع إرشادات الجهات المختصة عند الطوارئ.\n\nالخاتمة: اطلب من المشاهد حفظ الفيديو ومشاركته.";
       details.append(summary, script); body.append(details);
+      const generate = document.createElement("button");
+      generate.type = "button"; generate.className = "primary-btn"; generate.style.marginTop = "10px";
+      generate.textContent = "إنشاء مقطع أنيميشن 15 ثانية";
+      generate.addEventListener("click", () => generateAnimatedShort(item, body, generate));
+      body.append(generate);
     }
     row.append(idx, body); list.appendChild(row);
 
