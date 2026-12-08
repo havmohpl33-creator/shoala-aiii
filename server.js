@@ -90,7 +90,7 @@ app.get("/api/status", (req, res) => res.json({
   connected: {
     youtube: Boolean(req.session.youtubeTokens && req.session.youtubeTokens.access_token)
   },
-  note: "YouTube OAuth connection is stored in the current server session for initial testing."
+  note: "YouTube OAuth tokens are stored in an encrypted, secure, HTTP-only session cookie."
 }));
 
 const DEFAULT_CONTENT_PLAN = [
