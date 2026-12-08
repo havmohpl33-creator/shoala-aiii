@@ -64,7 +64,8 @@
     <section class="page" id="page-content" data-title="المحتوى">
       <div class="page-heading"><div><span class="eyebrow">إدارة مكتبة القناة</span><h1>المحتوى</h1><p>مكان موحد لمراجعة الفيديوهات والمنشورات وتجهيز المحتوى الجديد.</p></div><a href="#planner" class="primary-btn" data-go="planner">إنشاء خطة محتوى</a></div>
       <div class="filter-row"><span class="filter-chip selected">الكل</span><span class="filter-chip">الفيديوهات</span><span class="filter-chip">المنشورات</span><span class="filter-chip">المسودات</span></div>
-      <div class="surface empty-state"><div class="empty-symbol">▤</div><h2>مكتبة المحتوى ستظهر هنا</h2><p>سيتم عرض الفيديوهات والمنشورات الحقيقية من قناتك بعد إضافة صلاحيات قراءة المحتوى. ويمكن تجهيز أفكارك ومراجعتها من مخطط النشر الآن.</p><a href="#planner" class="text-link" data-go="planner">الانتقال إلى مخطط النشر ←</a></div>
+      <div class="surface"><div class="section-heading"><h2>فيديوهات القناة</h2><button class="outline-btn" id="refresh-videos" type="button">تحديث القائمة</button></div><div id="videos-list" class="plan-list">اربط YouTube لعرض فيديوهات القناة.</div></div>
+      <div class="surface" style="margin-top:18px"><div class="section-heading"><h2>رفع فيديو إلى القناة</h2><span class="status-tag pending">يرفع كخاص أولًا</span></div><form id="video-upload-form"><label>عنوان الفيديو<input name="title" required maxlength="100" style="display:block;width:100%;margin:8px 0;padding:12px"></label><label>الوصف<textarea name="description" rows="3" style="display:block;width:100%;margin:8px 0;padding:12px"></textarea></label><label>ملف الفيديو<input name="video" type="file" accept="video/*" required style="display:block;margin:8px 0"></label><button class="primary-btn" type="submit">رفع كمسودة خاصة</button><p id="upload-feedback" aria-live="polite"></p></form></div>
     </section>
 
     <section class="page" id="page-analytics" data-title="الإحصائيات">
@@ -79,7 +80,7 @@
 
     <section class="page" id="page-comments" data-title="التعليقات">
       <div class="page-heading"><div><span class="eyebrow">تواصل مع جمهورك</span><h1>التعليقات</h1><p>مراجعة التعليقات والرد عليها وتنظيم التفاعل.</p></div></div>
-      <div class="surface empty-state"><div class="empty-symbol">▧</div><h2>إدارة التعليقات</h2><p>هذه الصفحة مخصصة لعرض التعليقات والردود. يلزم تفعيل صلاحيات إدارة التعليقات من Google قبل تشغيل القراءة والرد من داخل شعلة AI.</p><span class="status-tag pending">الصلاحيات غير مفعلة بعد</span></div>
+      <div class="surface"><div class="section-heading"><h2>تعليقات القناة</h2><button class="outline-btn" id="refresh-comments" type="button">تحديث التعليقات</button></div><div id="comments-list" class="plan-list">اربط YouTube لعرض التعليقات.</div></div>
     </section>
 
     <section class="page" id="page-planner" data-title="مخطط النشر">
