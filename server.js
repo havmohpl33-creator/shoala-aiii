@@ -85,6 +85,12 @@ app.use((req, res, next) => {
 app.use(express.static(path.join(__dirname, "public")));
 
 app.get("/api/health", (_req, res) => res.json({ ok: true, app: "Shoala AI" }));
+app.get("/api/ai/status", (_req, res) => res.json({
+  videoGeneration: {
+    provider: "Runway",
+    configured: Boolean(process.env.RUNWAYML_API_SECRET)
+  }
+}));
 
 app.get("/api/status", (req, res) => res.json({
   connected: {
