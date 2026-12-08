@@ -144,10 +144,46 @@ app.get("/api/youtube/channel", async (req, res) => {
 });
 
 
-async function youtubeRequest(req, url, options = {}) {
+async function refreshYouTubeAccessToken(req) {
   const tokens = req.session.youtubeTokens;
-  if (!tokens || !tokens.access_token) throw Object.assign(new Error("حساب YouTube غير متصل. أعد الربط أولًا."), { status: 401 });
-  const response = await fetch(url, { ...options, headers: { Authorization: `Bearer ${tokens.access_token}`, ...(options.headers || {}) } });
+  if (!tokens?.refresh_token) throw Object.assign(new Error("انتهت صلاحية الاتصال. أعد ربط YouTube."), { status: 401 });
+  const response = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: process.env.GOOGLE_CLIENT_ID,
+      client_secret: process.env.GOOGLE_CLIENT_SECRET,
+      refresh_token: tokens.refresh_token,
+      grant_type: "refresh_token"
+    })
+  });
+  const refreshed = await response.json().catch(() => ({}));
+  if (!response.ok || !refreshed.access_token) {
+    console.error("Google token refresh failed:", refreshed.error || response.status);
+    throw Object.assign(new Error("تعذر تجديد الاتصال. أعد ربط YouTube."), { status: 401 });
+  }
+  req.session.youtubeTokens = {
+    ...tokens,
+    access_token: refreshed.access_token,
+    expiry_date: Date.now() + Number(refreshed.expires_in || 3600) * 1000
+  };
+  await new Promise((resolve, reject) => req.session.save(err => err ? reject(err) : resolve()));
+  return refreshed.access_token;
+}
+
+async function youtubeRequest(req, url, options = {}) {
+  let tokens = req.session.youtubeTokens;
+  if (!tokens?.access_token) throw Object.assign(new Error("حساب YouTube غير متصل. أعد الربط أولًا."), { status: 401 });
+  let accessToken = tokens.access_token;
+  if (tokens.expiry_date && Date.now() >= tokens.expiry_date - 60000) {
+    accessToken = await refreshYouTubeAccessToken(req);
+  }
+  const send = token => fetch(url, { ...options, headers: { Authorization: `Bearer ${token}`, ...(options.headers || {}) } });
+  let response = await send(accessToken);
+  if (response.status === 401 && req.session.youtubeTokens?.refresh_token && accessToken === tokens.access_token) {
+    accessToken = await refreshYouTubeAccessToken(req);
+    response = await send(accessToken);
+  }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw Object.assign(new Error(data.error?.message || "تعذر تنفيذ طلب YouTube."), { status: response.status });
   return data;
