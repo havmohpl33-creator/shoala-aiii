@@ -264,6 +264,117 @@ app.get("/api/youtube/analytics", async (req, res) => {
   }
 });
 
+async function runwayRequest(url, options = {}) {
+  const apiKey = process.env.RUNWAYML_API_SECRET;
+  if (!apiKey) throw Object.assign(new Error("تكامل توليد الفيديو غير مفعّل. أضف RUNWAYML_API_SECRET في إعدادات Render."), { status: 503 });
+  const response = await fetch(url, {
+    ...options,
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "X-Runway-Version": "2024-11-06",
+      ...(options.headers || {})
+    }
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    console.error("Runway API request failed:", response.status, data.error || data.message || "unknown");
+    throw Object.assign(new Error(data.error || data.message || "تعذر توليد الفيديو عبر Runway."), { status: response.status });
+  }
+  return data;
+}
+
+app.post("/api/ai/video/generate", async (req, res) => {
+  try {
+    if (!req.session.contentPlan?.approved) {
+      return res.status(403).json({ error: "اعتمد خطة المحتوى أولًا قبل إنشاء الفيديو." });
+    }
+    const title = String(req.body?.title || "").trim().slice(0, 100);
+    const description = String(req.body?.description || "").trim().slice(0, 500);
+    if (!title) return res.status(400).json({ error: "عنوان الفيديو مطلوب." });
+    const promptText = [
+      "Create a coherent 15-second vertical 2D animated educational short for a YouTube Shorts channel about survival, safety and practical awareness.",
+      `Topic: ${title}. ${description}`,
+      "Use clean illustrated animation, consistent characters and objects, clear visual storytelling, calm informative tone, readable visual actions, smooth camera movement.",
+      "Do not show written words, subtitles, logos, watermarks, gore, dangerous stunts, or instructions that encourage unsafe behavior."
+    ].join(" ");
+    const task = await runwayRequest("https://api.dev.runwayml.com/v1/text_to_video", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "grok_imagine_1_5_lite",
+        promptText: promptText.slice(0, 1000),
+        ratio: "720:1280",
+        resolution: "720p",
+        duration: 15
+      })
+    });
+    const taskId = task.id;
+    if (!taskId) throw Object.assign(new Error("لم يُرجع مزود الفيديو رقم المهمة."), { status: 502 });
+    req.session.runwayTasks = Array.isArray(req.session.runwayTasks) ? req.session.runwayTasks : [];
+    req.session.runwayTasks = [...req.session.runwayTasks.filter(item => item.id !== taskId), { id: taskId, title, description, createdAt: new Date().toISOString() }].slice(-10);
+    await new Promise((resolve, reject) => req.session.save(err => err ? reject(err) : resolve()));
+    res.json({ ok: true, taskId, status: task.status || "PENDING", duration: 15, resolution: "720p" });
+  } catch (err) {
+    res.status(err.status || 500).json({ error: err.message || "تعذر بدء توليد الفيديو." });
+  }
+});
+
+app.get("/api/ai/video/:taskId", async (req, res) => {
+  try {
+    const taskId = String(req.params.taskId || "");
+    if (!Array.isArray(req.session.runwayTasks) || !req.session.runwayTasks.some(item => item.id === taskId)) {
+      return res.status(404).json({ error: "مهمة الفيديو غير موجودة في جلسة العمل هذه." });
+    }
+    const task = await runwayRequest("https://api.dev.runwayml.com/v1/tasks/" + encodeURIComponent(taskId));
+    res.json({
+      taskId,
+      status: task.status || "UNKNOWN",
+      ready: task.status === "SUCCEEDED" && Array.isArray(task.output) && task.output.length > 0,
+      failed: ["FAILED", "CANCELED"].includes(task.status)
+    });
+  } catch (err) {
+    res.status(err.status || 500).json({ error: err.message || "تعذر التحقق من حالة الفيديو." });
+  }
+});
+
+app.post("/api/ai/video/:taskId/upload", async (req, res) => {
+  try {
+    const taskId = String(req.params.taskId || "");
+    const savedTask = Array.isArray(req.session.runwayTasks) && req.session.runwayTasks.find(item => item.id === taskId);
+    if (!savedTask) return res.status(404).json({ error: "مهمة الفيديو غير موجودة في جلسة العمل هذه." });
+    const task = await runwayRequest("https://api.dev.runwayml.com/v1/tasks/" + encodeURIComponent(taskId));
+    if (task.status !== "SUCCEEDED" || !Array.isArray(task.output) || !task.output[0]) {
+      return res.status(409).json({ error: "الفيديو لم يكتمل بعد." });
+    }
+    const videoResponse = await fetch(task.output[0]);
+    if (!videoResponse.ok) throw Object.assign(new Error("تعذر تنزيل الفيديو النهائي من مزود التوليد."), { status: 502 });
+    const videoBuffer = Buffer.from(await videoResponse.arrayBuffer());
+    if (!videoBuffer.length || videoBuffer.length > 100 * 1024 * 1024) {
+      return res.status(413).json({ error: "حجم الفيديو الناتج يتجاوز الحد الآمن للرفع." });
+    }
+    const boundary = "shoala_" + crypto.randomBytes(12).toString("hex");
+    const title = String(req.body?.title || savedTask.title || "فيديو توعوي").trim().slice(0, 100);
+    const description = String(req.body?.description || savedTask.description || "").trim().slice(0, 5000);
+    const metadata = {
+      snippet: { title, description, categoryId: "27" },
+      status: { privacyStatus: "private" }
+    };
+    const body = Buffer.concat([
+      Buffer.from(`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: video/mp4\r\n\r\n`),
+      videoBuffer,
+      Buffer.from(`\r\n--${boundary}--`)
+    ]);
+    const uploaded = await youtubeRequest(req, "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=multipart&part=snippet,status", {
+      method: "POST",
+      headers: { "Content-Type": `multipart/related; boundary=${boundary}` },
+      body
+    });
+    res.json({ ok: true, videoId: uploaded.id, message: "تم رفع الفيديو الناتج إلى قناتك كخاص. راجعه قبل جدولة نشره." });
+  } catch (err) {
+    res.status(err.status || 500).json({ error: err.message || "تعذر رفع الفيديو الناتج إلى YouTube." });
+  }
+});
+
 app.get("/api/youtube/videos", async (req, res) => {
   try {
     const channel = await youtubeRequest(req, "https://www.googleapis.com/youtube/v3/channels?part=contentDetails&mine=true");
