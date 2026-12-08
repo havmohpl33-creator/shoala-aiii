@@ -1,44 +1,108 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#10131d"><title>شعلة AI</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0f1117">
+  <title>شعلة AI | استوديو YouTube</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <aside class="sidebar">
-    <div class="brand"><span class="flame">✦</span><div><b>شعلة AI</b><small>استوديو المحتوى الذكي</small></div></div>
-    <nav><a class="active" href="#overview">نظرة عامة</a><a href="#calendar">خطة المحتوى</a><a href="#accounts">قناة YouTube</a><a href="#comments">التعليقات</a><a href="#settings">الإعدادات</a></nav>
-    <div class="side-note">اصنع محتوى يترك أثرًا.</div>
+    <a class="brand" href="#dashboard" aria-label="شعلة AI">
+      <span class="brand-mark">ش</span><span><b>شعلة AI</b><small>YouTube Creator Studio</small></span>
+    </a>
+    <div class="nav-label">مساحة القناة</div>
+    <nav id="main-nav">
+      <a class="nav-link active" href="#dashboard" data-page="dashboard"><span>⌂</span> نظرة عامة</a>
+      <a class="nav-link" href="#content" data-page="content"><span>▤</span> المحتوى</a>
+      <a class="nav-link" href="#analytics" data-page="analytics"><span>▥</span> الإحصائيات</a>
+      <a class="nav-link" href="#comments" data-page="comments"><span>▧</span> التعليقات</a>
+      <a class="nav-link" href="#planner" data-page="planner"><span>◷</span> مخطط النشر</a>
+      <a class="nav-link" href="#settings" data-page="settings"><span>⚙</span> الإعدادات</a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="channel-mini"><span class="avatar">ر</span><span><b>رماد DH</b><small>قناة YouTube</small></span></div>
+      <span class="side-foot">شعلة AI · مساحة صانع المحتوى</span>
+    </div>
   </aside>
-  <main>
-    <header><div><span class="eyebrow">لوحة التحكم</span><h1>مرحبًا بك في شعلة AI</h1><p>إدارة قناتك على YouTube من مكان واحد.</p></div><span class="status"><i></i> مساحة العمل جاهزة</span></header>
-    <section class="stats" id="overview">
-      <article><span>الفيديوهات اليومية</span><strong>02</strong><small>عربي + English</small></article>
-      <article><span>المنشورات اليومية</span><strong>02</strong><small>محتوى توعوي</small></article>
-      <article><span>القنوات المرتبطة</span><strong id="connected-count">0/1</strong><small>قناة YouTube واحدة</small></article>
+
+  <main class="app-main">
+    <header class="topbar">
+      <div class="breadcrumb"><span>استوديو القناة</span><b>/</b><strong id="page-title">نظرة عامة</strong></div>
+      <div class="top-actions"><span class="connection-pill"><i id="connection-dot"></i><span id="connection-label">غير متصل</span></span><a class="connect-btn" href="/auth/google">ربط YouTube</a></div>
+    </header>
+
+    <section class="page active" id="page-dashboard" data-title="نظرة عامة">
+      <div class="welcome-row"><div><span class="eyebrow">مساحة عملك</span><h1>أهلًا بك في استوديو شعلة AI</h1><p>تابع قناتك، خطط لمحتواك، وجهّز منشوراتك من مكان واحد.</p></div><span class="date-chip">إدارة قناة رماد DH</span></div>
+      <div class="channel-banner">
+        <div class="channel-avatar">ر</div><div class="channel-info"><span class="eyebrow">قناتك على YouTube</span><h2 id="channel-title">رماد DH</h2><p id="channel-subtitle">اربط قناتك لعرض بياناتها الحقيقية هنا.</p></div>
+        <button class="outline-btn" id="load-youtube-channel" type="button">تحديث بيانات القناة</button>
+      </div>
+      <div class="metric-grid">
+        <article class="metric-card"><span>إجمالي المشاهدات</span><strong id="metric-views">—</strong><small>من بيانات قناتك</small></article>
+        <article class="metric-card"><span>المشتركون</span><strong id="metric-subs">—</strong><small>من بيانات قناتك</small></article>
+        <article class="metric-card"><span>الفيديوهات المنشورة</span><strong id="metric-videos">—</strong><small>إجمالي القناة</small></article>
+        <article class="metric-card accent-card"><span>خطة اليوم</span><strong>4</strong><small>فيديوهان + منشوران</small></article>
+      </div>
+      <div id="youtube-channel-data" class="inline-feedback" aria-live="polite"></div>
+      <div class="dashboard-grid">
+        <section class="surface">
+          <div class="section-heading"><div><span class="eyebrow">محتواك القادم</span><h2>خطة الإنتاج اليومية</h2></div><a href="#planner" class="text-link" data-go="planner">فتح المخطط ←</a></div>
+          <div id="dashboard-plan" class="plan-preview"><div class="skeleton-line"></div><div class="skeleton-line short"></div></div>
+        </section>
+        <section class="surface">
+          <div class="section-heading"><div><span class="eyebrow">حالة القناة</span><h2>مركز التحكم</h2></div></div>
+          <div class="status-row"><span class="status-icon">▶</span><span><b>اتصال YouTube</b><small id="youtube-status">لم يتم التحقق من الاتصال بعد</small></span><span class="status-tag" id="youtube-badge">غير مربوط</span></div>
+          <div class="status-row"><span class="status-icon">✦</span><span><b>مساعد المحتوى</b><small>خطة يومية بالعربية والإنجليزية</small></span><span class="status-tag ready">جاهز للتخطيط</span></div>
+          <div class="status-row"><span class="status-icon">✓</span><span><b>موافقة النشر</b><small>لن يتم النشر دون موافقتك</small></span><span class="status-tag pending">مطلوبة</span></div>
+          <p class="muted-note">بعض أدوات الإدارة والنشر ستظهر هنا بعد تفعيل صلاحيات YouTube اللازمة.</p>
+        </section>
+      </div>
     </section>
-    <section class="panel" id="calendar"><div class="section-head"><div><span class="eyebrow">جدول الإنتاج</span><h2>خطة المحتوى اليومية</h2></div><span class="tag">تحتاج موافقتك</span></div>
-      <div class="content-row"><div class="number">01</div><div><b>فيديو توعوي</b><p>النجاة والسلامة · رسوم متحركة</p></div><span class="lang">AR</span><span class="pending">مسودة مقترحة</span></div>
-      <div class="content-row"><div class="number">02</div><div><b>فيديو معلوماتي</b><p>كيف تعمل الأشياء؟ · أنيميشن</p></div><span class="lang">EN</span><span class="pending">مسودة مقترحة</span></div>
-      <div class="content-row"><div class="number">03</div><div><b>منشور اليوم</b><p>معلومة سريعة قابلة للمشاركة</p></div><span class="lang">AR</span><span class="pending">مسودة مقترحة</span></div>
-      <div class="content-row"><div class="number">04</div><div><b>منشور اليوم</b><p>Safety tip of the day</p></div><span class="lang">EN</span><span class="pending">مسودة مقترحة</span></div>
-      <button id="approve-plan" class="primary">اعتماد الخطة</button><p id="plan-message" class="hint">هذه خطة تجريبية؛ لا يتم النشر قبل تجهيز المحتوى وربط صلاحيات النشر ومراجعتك.</p>
+
+    <section class="page" id="page-content" data-title="المحتوى">
+      <div class="page-heading"><div><span class="eyebrow">إدارة مكتبة القناة</span><h1>المحتوى</h1><p>مكان موحد لمراجعة الفيديوهات والمنشورات وتجهيز المحتوى الجديد.</p></div><a href="#planner" class="primary-btn" data-go="planner">إنشاء خطة محتوى</a></div>
+      <div class="filter-row"><span class="filter-chip selected">الكل</span><span class="filter-chip">الفيديوهات</span><span class="filter-chip">المنشورات</span><span class="filter-chip">المسودات</span></div>
+      <div class="surface empty-state"><div class="empty-symbol">▤</div><h2>مكتبة المحتوى ستظهر هنا</h2><p>سيتم عرض الفيديوهات والمنشورات الحقيقية من قناتك بعد إضافة صلاحيات قراءة المحتوى. ويمكن تجهيز أفكارك ومراجعتها من مخطط النشر الآن.</p><a href="#planner" class="text-link" data-go="planner">الانتقال إلى مخطط النشر ←</a></div>
     </section>
-    <section class="two-col">
-      <article class="panel" id="accounts"><div class="section-head"><div><span class="eyebrow">المنصة</span><h2>قناة YouTube</h2></div></div>
-        <div class="account"><div class="platform yt">▶</div><div><b>YouTube</b><p id="youtube-status">غير متصل</p></div><span class="offline" id="youtube-badge">غير مربوط</span></div>
-        <a class="primary" href="/auth/google" style="display:inline-block;text-decoration:none;margin-top:14px">ربط YouTube بحساب Google</a>
-        <div style="margin-top:16px">
-          <button id="load-youtube-channel" class="primary" type="button">جلب بيانات القناة</button>
-          <div id="youtube-channel-data" class="hint" aria-live="polite">اضغط لجلب اسم القناة والمشاهدات والمشتركين.</div>
-        </div>
-        <p class="hint">لن نطلب كلمة مرورك. ستسجل الدخول عبر Google الرسمي وتختار الصلاحيات بنفسك.</p>
-      </article>
-      <article class="panel" id="comments"><div class="section-head"><div><span class="eyebrow">التفاعل</span><h2>إدارة التعليقات</h2></div></div><div class="empty">ستظهر التعليقات بعد إعداد صلاحيات YouTube المطلوبة.</div></article>
+
+    <section class="page" id="page-analytics" data-title="الإحصائيات">
+      <div class="page-heading"><div><span class="eyebrow">أداء القناة</span><h1>الإحصائيات</h1><p>متابعة المشاهدات والمشتركين وأداء المحتوى.</p></div><span class="date-chip">بيانات YouTube</span></div>
+      <div class="metric-grid">
+        <article class="metric-card"><span>إجمالي المشاهدات</span><strong id="analytics-views">—</strong><small>إجمالي القناة</small></article>
+        <article class="metric-card"><span>المشتركون</span><strong id="analytics-subs">—</strong><small>إجمالي القناة</small></article>
+        <article class="metric-card"><span>الفيديوهات</span><strong id="analytics-videos">—</strong><small>إجمالي القناة</small></article>
+      </div>
+      <div class="surface empty-state compact"><div class="empty-symbol">▥</div><h2>تحليلات الأداء التفصيلية</h2><p>سيتم تفعيل الرسوم البيانية ومقارنة أداء الفيديوهات بعد توصيل بيانات YouTube Analytics التفصيلية.</p></div>
     </section>
-    <section class="panel" id="settings"><span class="eyebrow">التفضيلات</span><h2>إعدادات شعلة AI</h2><div class="settings-grid"><div><b>المجال</b><p>النجاة · التوعية · المعلومات · كيف تعمل الأشياء</p></div><div><b>اللغات</b><p>العربية والإنجليزية</p></div><div><b>الأسلوب</b><p>أنيميشن ورسوم توضيحية</p></div><div><b>النشر</b><p>بعد إعداد الخطة وموافقتك</p></div></div></section>
-    <footer>شعلة AI · نسخة أولية قابلة للتطوير</footer>
+
+    <section class="page" id="page-comments" data-title="التعليقات">
+      <div class="page-heading"><div><span class="eyebrow">تواصل مع جمهورك</span><h1>التعليقات</h1><p>مراجعة التعليقات والرد عليها وتنظيم التفاعل.</p></div></div>
+      <div class="surface empty-state"><div class="empty-symbol">▧</div><h2>إدارة التعليقات</h2><p>هذه الصفحة مخصصة لعرض التعليقات والردود. يلزم تفعيل صلاحيات إدارة التعليقات من Google قبل تشغيل القراءة والرد من داخل شعلة AI.</p><span class="status-tag pending">الصلاحيات غير مفعلة بعد</span></div>
+    </section>
+
+    <section class="page" id="page-planner" data-title="مخطط النشر">
+      <div class="page-heading"><div><span class="eyebrow">خطة النشر والمراجعة</span><h1>مخطط المحتوى</h1><p>فيديوهان ومنشوران يوميًا بالعربية والإنجليزية.</p></div><span class="approval-pill">النشر بعد موافقتك فقط</span></div>
+      <div class="surface">
+        <div class="section-heading"><div><span class="eyebrow">جدول اليوم</span><h2>المحتوى المقترح</h2></div><span class="status-tag pending" id="plan-state">بانتظار المراجعة</span></div>
+        <div id="content-plan-list" class="plan-list"><div class="skeleton-line"></div><div class="skeleton-line"></div><div class="skeleton-line short"></div></div>
+        <div class="approval-footer"><p id="plan-message" aria-live="polite">راجع المقترحات قبل اعتمادها. اعتماد الخطة لا يعني نشرها مباشرة.</p><button id="approve-plan" class="primary-btn" type="button">اعتماد الخطة</button></div>
+      </div>
+      <div class="notice"><b>تنبيه:</b> تجهيز ملفات الفيديو والصور والنشر المجدول يحتاج إلى استكمال تكاملات وصلاحيات YouTube. لن يُنشر أي محتوى تلقائيًا قبل موافقتك.</div>
+    </section>
+
+    <section class="page" id="page-settings" data-title="الإعدادات">
+      <div class="page-heading"><div><span class="eyebrow">تخصيص مساحة العمل</span><h1>الإعدادات</h1><p>تفضيلات المحتوى وطريقة عمل شعلة AI.</p></div></div>
+      <div class="settings-cards">
+        <article class="surface setting-item"><span class="setting-icon">✦</span><div><b>مجال القناة</b><p>النجاة والتوعية والمعلومات والقصص وكيف تعمل الأشياء.</p></div></article>
+        <article class="surface setting-item"><span class="setting-icon">文</span><div><b>اللغات</b><p>العربية والإنجليزية.</p></div></article>
+        <article class="surface setting-item"><span class="setting-icon">▧</span><div><b>أسلوب الإنتاج</b><p>فيديوهات أنيميشن ورسوم توضيحية ومنشورات مصورة.</p></div></article>
+        <article class="surface setting-item"><span class="setting-icon">✓</span><div><b>سياسة النشر</b><p>إعداد الخطة أولًا، ثم مراجعتك وموافقتك قبل النشر.</p></div></article>
+      </div>
+    </section>
+    <footer>شعلة AI · استوديو إدارة محتوى YouTube</footer>
   </main>
   <script src="/app.js"></script>
-</body></html>
+</body>
+</html>
