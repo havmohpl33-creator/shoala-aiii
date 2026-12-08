@@ -202,6 +202,19 @@ async function loadAnalytics() {
   }
 }
 
+async function loadRunwayStatus() {
+  const target = $("runway-status");
+  if (!target) return;
+  try {
+    const response = await fetch("/api/ai/status");
+    const data = await response.json();
+    target.textContent = data.videoGeneration?.configured ? "مفعّل ✓" : "غير مفعّل — يحتاج مفتاح Runway API";
+    target.style.color = data.videoGeneration?.configured ? "var(--green)" : "var(--amber)";
+  } catch (_) {
+    target.textContent = "تعذر التحقق من الإعداد";
+  }
+}
+
 async function loadStatus() {
   try {
     const response = await fetch("/api/status");
@@ -346,5 +359,6 @@ $("refresh-comments")?.addEventListener("click", loadComments);
 $("refresh-analytics")?.addEventListener("click", loadAnalytics);
 $("video-upload-form")?.addEventListener("submit", uploadVideo);
 loadStatus();
+loadRunwayStatus();
 loadContentPlan();
 
