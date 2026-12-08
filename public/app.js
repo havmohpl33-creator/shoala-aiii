@@ -20,10 +20,71 @@ showPage(location.hash.slice(1) || "dashboard");
 function setConnected(connected) {
   $("connection-label").textContent = connected ? "متصل بـ YouTube" : "غير متصل";
   $("connection-dot").classList.toggle("online", connected);
-  $("connected-count")?.textContent;
   $("youtube-status").textContent = connected ? "متصل بحساب Google" : "لم يتم التحقق من الاتصال بعد";
   $("youtube-badge").textContent = connected ? "مرتبط" : "غير مربوط";
 }
+
+async function loadVideos() {
+  const box = $("videos-list"); if (!box) return;
+  box.textContent = "جارٍ تحميل الفيديوهات...";
+  try {
+    const r = await fetch("/api/youtube/videos"); const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "تعذر تحميل الفيديوهات.");
+    box.innerHTML = "";
+    if (!d.items.length) { box.textContent = "لا توجد فيديوهات منشورة بعد."; return; }
+    d.items.forEach(v => {
+      const row = document.createElement("article"); row.className = "plan-item";
+      const body = document.createElement("div"); body.className = "plan-body";
+      const title = document.createElement("b"); title.textContent = v.snippet?.title || "فيديو";
+      const meta = document.createElement("p"); meta.textContent = "المشاهدات: " + number(v.statistics?.viewCount) + " · الحالة: " + (v.status?.privacyStatus || "—");
+      const link = document.createElement("a"); link.href = "https://www.youtube.com/watch?v=" + encodeURIComponent(v.id); link.target = "_blank"; link.rel = "noopener"; link.textContent = "فتح الفيديو";
+      body.append(title, meta, link); row.append(body); box.append(row);
+    });
+  } catch(e) { box.textContent = e.message; }
+}
+async function loadComments() {
+  const box = $("comments-list"); if (!box) return;
+  box.textContent = "جارٍ تحميل التعليقات...";
+  try {
+    const r = await fetch("/api/youtube/comments"); const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "تعذر تحميل التعليقات.");
+    box.innerHTML = "";
+    if (!d.items.length) { box.textContent = "لا توجد تعليقات ظاهرة حاليًا."; return; }
+    d.items.forEach(thread => {
+      const c = thread.snippet?.topLevelComment;
+      const row = document.createElement("article"); row.className = "plan-item";
+      const body = document.createElement("div"); body.className = "plan-body";
+      const author = document.createElement("b"); author.textContent = c?.snippet?.authorDisplayName || "مشاهد";
+      const message = document.createElement("p"); message.textContent = c?.snippet?.textDisplay || "";
+      const form = document.createElement("form"); form.style.marginTop = "10px";
+      const input = document.createElement("input"); input.name = "reply"; input.required = true; input.placeholder = "اكتب ردك"; input.style.padding = "10px"; input.style.width = "70%";
+      const btn = document.createElement("button"); btn.type = "submit"; btn.className = "outline-btn"; btn.textContent = "إرسال الرد";
+      form.append(input, btn);
+      form.addEventListener("submit", async ev => {
+        ev.preventDefault(); btn.disabled = true;
+        try {
+          const rr = await fetch("/api/youtube/comments/" + encodeURIComponent(c.id) + "/reply", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:input.value})});
+          const result = await rr.json(); if(!rr.ok) throw new Error(result.error || "فشل إرسال الرد.");
+          input.value = ""; btn.textContent = "تم الرد ✓";
+        } catch(err) { alert(err.message); btn.disabled = false; }
+      });
+      body.append(author, message, form); row.append(body); box.append(row);
+    });
+  } catch(e) { box.textContent = e.message; }
+}
+async function uploadVideo(event) {
+  event.preventDefault();
+  const form = event.currentTarget, feedback = $("upload-feedback"), button = form.querySelector("button[type=submit]");
+  button.disabled = true; feedback.textContent = "جارٍ رفع الفيديو كخاص...";
+  try {
+    const r = await fetch("/api/youtube/upload", {method:"POST",body:new FormData(form)});
+    const d = await r.json(); if(!r.ok) throw new Error(d.error || "تعذر رفع الفيديو.");
+    feedback.textContent = d.message || "تم الرفع كخاص.";
+    form.reset(); loadVideos();
+  } catch(e) { feedback.textContent = e.message; }
+  finally { button.disabled = false; }
+}
+
 async function loadStatus() {
   try {
     const response = await fetch("/api/status");
@@ -138,5 +199,10 @@ if (new URLSearchParams(location.search).get("youtube") === "connected") {
   $("youtube-channel-data").textContent = "تم ربط YouTube. جارٍ تحميل بيانات القناة...";
   loadYouTubeChannel();
 }
+
+$("refresh-videos")?.addEventListener("click", loadVideos);
+$("refresh-comments")?.addEventListener("click", loadComments);
+$("video-upload-form")?.addEventListener("submit", uploadVideo);
 loadStatus();
 loadContentPlan();
+
