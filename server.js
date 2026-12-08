@@ -311,7 +311,7 @@ app.post("/api/ai/video/generate", async (req, res) => {
     const taskId = task.id;
     if (!taskId) throw Object.assign(new Error("لم يُرجع مزود الفيديو رقم المهمة."), { status: 502 });
     req.session.runwayTasks = Array.isArray(req.session.runwayTasks) ? req.session.runwayTasks : [];
-    req.session.runwayTasks = [...req.session.runwayTasks.filter(item => item.id !== taskId), { id: taskId, title, description, createdAt: new Date().toISOString() }].slice(-10);
+    req.session.runwayTasks = [...req.session.runwayTasks.filter(item => item.id !== taskId), { id: taskId, title, description: description.slice(0, 160), createdAt: new Date().toISOString() }].slice(-4);
     await new Promise((resolve, reject) => req.session.save(err => err ? reject(err) : resolve()));
     res.json({ ok: true, taskId, status: task.status || "PENDING", duration: 15, resolution: "720p" });
   } catch (err) {
