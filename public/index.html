@@ -65,7 +65,7 @@
       <div class="page-heading"><div><span class="eyebrow">إدارة مكتبة القناة</span><h1>المحتوى</h1><p>مكان موحد لمراجعة الفيديوهات والمنشورات وتجهيز المحتوى الجديد.</p></div><a href="#planner" class="primary-btn" data-go="planner">إنشاء خطة محتوى</a></div>
       <div class="filter-row"><span class="filter-chip selected">الكل</span><span class="filter-chip">الفيديوهات</span><span class="filter-chip">المنشورات</span><span class="filter-chip">المسودات</span></div>
       <div class="surface"><div class="section-heading"><h2>فيديوهات القناة</h2><button class="outline-btn" id="refresh-videos" type="button">تحديث القائمة</button></div><div id="videos-list" class="plan-list">اربط YouTube لعرض فيديوهات القناة.</div></div>
-      <div class="surface" style="margin-top:18px"><div class="section-heading"><h2>رفع فيديو إلى القناة</h2><span class="status-tag pending">يرفع كخاص أولًا</span></div><form id="video-upload-form"><label>عنوان الفيديو<input name="title" required maxlength="100" style="display:block;width:100%;margin:8px 0;padding:12px"></label><label>الوصف<textarea name="description" rows="3" style="display:block;width:100%;margin:8px 0;padding:12px"></textarea></label><label>ملف الفيديو<input name="video" type="file" accept="video/*" required style="display:block;margin:8px 0"></label><button class="primary-btn" type="submit">رفع كمسودة خاصة</button><p id="upload-feedback" aria-live="polite"></p></form></div>
+      <div class="surface" style="margin-top:18px"><div class="section-heading"><h2>رفع فيديو إلى القناة</h2><span class="status-tag pending">يرفع كخاص أولًا</span></div><form id="video-upload-form"><label>عنوان الفيديو<input name="title" required maxlength="100" style="display:block;width:100%;margin:8px 0;padding:12px"></label><label>الوصف<textarea name="description" rows="3" style="display:block;width:100%;margin:8px 0;padding:12px"></textarea></label><label>ملف الفيديو<input name="video" type="file" accept="video/*" required style="display:block;margin:8px 0"></label><label>موعد النشر (اختياري)<input name="publishAt" type="datetime-local" style="display:block;width:100%;margin:8px 0;padding:12px"></label><p class="muted-note">اترك الموعد فارغًا لرفع الفيديو كخاص. الجدولة تتطلب اعتماد خطة المحتوى أولًا.</p><button class="primary-btn" type="submit">رفع الفيديو / جدولته</button><p id="upload-feedback" aria-live="polite"></p></form></div>
     </section>
 
     <section class="page" id="page-analytics" data-title="الإحصائيات">
@@ -75,7 +75,7 @@
         <article class="metric-card"><span>المشتركون</span><strong id="analytics-subs">—</strong><small>إجمالي القناة</small></article>
         <article class="metric-card"><span>الفيديوهات</span><strong id="analytics-videos">—</strong><small>إجمالي القناة</small></article>
       </div>
-      <div class="surface empty-state compact"><div class="empty-symbol">▥</div><h2>تحليلات الأداء التفصيلية</h2><p>سيتم تفعيل الرسوم البيانية ومقارنة أداء الفيديوهات بعد توصيل بيانات YouTube Analytics التفصيلية.</p></div>
+      <div class="surface"><div class="section-heading"><div><span class="eyebrow">آخر 28 يومًا</span><h2>الأداء اليومي</h2></div><button class="outline-btn" id="refresh-analytics" type="button">تحديث التحليلات</button></div><p id="analytics-feedback" class="muted-note" aria-live="polite">جارٍ تحميل بيانات YouTube Analytics...</p><div id="analytics-daily" class="analytics-daily"></div></div>
     </section>
 
     <section class="page" id="page-comments" data-title="التعليقات">
@@ -90,7 +90,7 @@
         <div id="content-plan-list" class="plan-list"><div class="skeleton-line"></div><div class="skeleton-line"></div><div class="skeleton-line short"></div></div>
         <div class="approval-footer"><p id="plan-message" aria-live="polite">راجع المقترحات قبل اعتمادها. اعتماد الخطة لا يعني نشرها مباشرة.</p><button id="approve-plan" class="primary-btn" type="button">اعتماد الخطة</button></div>
       </div>
-      <div class="notice"><b>تنبيه:</b> تجهيز ملفات الفيديو والصور والنشر المجدول يحتاج إلى استكمال تكاملات وصلاحيات YouTube. لن يُنشر أي محتوى تلقائيًا قبل موافقتك.</div>
+      <div class="notice"><b>تنبيه:</b> اعتماد الخطة لا ينشر المحتوى وحده. يمكن جدولة الفيديوهات عبر YouTube بعد رفعها. منشورات المجتمع تُجهّز هنا للنسخ والنشر اليدوي لأن YouTube Data API لا يتيح إنشاءها مباشرة.</div>
     </section>
 
     <section class="page" id="page-settings" data-title="الإعدادات">
