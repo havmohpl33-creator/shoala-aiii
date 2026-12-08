@@ -1,5 +1,4 @@
 const express = require("express");
-const session = require("express-session");
 const helmet = require("helmet");
 const crypto = require("crypto");
 const path = require("path");
@@ -20,17 +19,69 @@ const YOUTUBE_SCOPES = [
 
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json());
-app.use(session({
-  secret: process.env.SESSION_SECRET || "change-this-before-production",
-  resave: false,
-  saveUninitialized: false,
-  cookie: {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    maxAge: 8 * 60 * 60 * 1000
+// Encrypted cookie-backed sessions survive app restarts without a separate paid session database.
+const sessionSecret = process.env.SESSION_SECRET;
+if (process.env.NODE_ENV === "production" && (!sessionSecret || sessionSecret.length < 32)) {
+  throw new Error("SESSION_SECRET must be configured with at least 32 characters.");
+}
+const SESSION_KEY = crypto.scryptSync(sessionSecret || "local-development-only-secret", "shoala-ai-session-v1", 32);
+const SESSION_COOKIE = "shoala_session";
+const SESSION_MAX_AGE = 30 * 24 * 60 * 60 * 1000;
+
+function sealSession(sessionData) {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv("aes-256-gcm", SESSION_KEY, iv);
+  const encrypted = Buffer.concat([cipher.update(JSON.stringify(sessionData), "utf8"), cipher.final()]);
+  return [iv.toString("base64url"), cipher.getAuthTag().toString("base64url"), encrypted.toString("base64url")].join(".");
+}
+
+function openSession(value) {
+  try {
+    const [ivPart, tagPart, dataPart] = String(value || "").split(".");
+    if (!ivPart || !tagPart || !dataPart) return {};
+    const decipher = crypto.createDecipheriv("aes-256-gcm", SESSION_KEY, Buffer.from(ivPart, "base64url"));
+    decipher.setAuthTag(Buffer.from(tagPart, "base64url"));
+    const decrypted = Buffer.concat([decipher.update(Buffer.from(dataPart, "base64url")), decipher.final()]);
+    const parsed = JSON.parse(decrypted.toString("utf8"));
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  } catch (_) {
+    return {};
   }
-}));
+}
+
+app.use((req, res, next) => {
+  const cookies = Object.fromEntries(String(req.headers.cookie || "").split(";").map(part => part.trim()).filter(Boolean).map(part => {
+    const index = part.indexOf("=");
+    return index < 0 ? [part, ""] : [part.slice(0, index), decodeURIComponent(part.slice(index + 1))];
+  }));
+  req.session = openSession(cookies[SESSION_COOKIE]);
+  let saved = false;
+  const save = callback => {
+    try {
+      const value = sealSession(req.session);
+      if (value.length > 3800) throw new Error("Session data exceeds safe cookie size.");
+      res.cookie(SESSION_COOKIE, value, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+        maxAge: SESSION_MAX_AGE
+      });
+      saved = true;
+      if (callback) callback();
+    } catch (err) {
+      console.error("Session save failed:", err.message);
+      if (callback) callback(err);
+    }
+  };
+  req.session.save = callback => save(callback);
+  const originalEnd = res.end;
+  res.end = function (...args) {
+    if (!saved && !res.headersSent) save();
+    return originalEnd.apply(this, args);
+  };
+  next();
+});
 app.use(express.static(path.join(__dirname, "public")));
 
 app.get("/api/health", (_req, res) => res.json({ ok: true, app: "Shoala AI" }));
