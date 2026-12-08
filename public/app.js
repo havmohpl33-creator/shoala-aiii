@@ -8,6 +8,8 @@ function showPage(name) {
   document.querySelectorAll(".nav-link").forEach(link => link.classList.toggle("active", link.dataset.page === name));
   $("page-title").textContent = document.getElementById("page-" + name).dataset.title;
   if (location.hash !== "#" + name) history.replaceState({}, "", "#" + name);
+  if (name === "content") loadVideos();
+  if (name === "comments") loadComments();
 }
 document.querySelectorAll("[data-page]").forEach(link => link.addEventListener("click", event => {
   event.preventDefault(); showPage(link.dataset.page);
@@ -38,7 +40,21 @@ async function loadVideos() {
       const title = document.createElement("b"); title.textContent = v.snippet?.title || "فيديو";
       const meta = document.createElement("p"); meta.textContent = "المشاهدات: " + number(v.statistics?.viewCount) + " · الحالة: " + (v.status?.privacyStatus || "—");
       const link = document.createElement("a"); link.href = "https://www.youtube.com/watch?v=" + encodeURIComponent(v.id); link.target = "_blank"; link.rel = "noopener"; link.textContent = "فتح الفيديو";
-      body.append(title, meta, link); row.append(body); box.append(row);
+      body.append(title, meta, link);
+      if (v.status?.privacyStatus === "private") {
+        const publish = document.createElement("button"); publish.type = "button"; publish.className = "outline-btn"; publish.textContent = "نشر علنًا بعد الموافقة";
+        publish.addEventListener("click", async () => {
+          if (!confirm("هل تريد نشر هذا الفيديو علنًا الآن؟")) return;
+          publish.disabled = true; publish.textContent = "جارٍ النشر...";
+          try {
+            const pr = await fetch("/api/youtube/videos/" + encodeURIComponent(v.id) + "/publish", {method:"POST"});
+            const pd = await pr.json(); if (!pr.ok) throw new Error(pd.error || "تعذر النشر.");
+            publish.textContent = "تم النشر ✓"; loadVideos();
+          } catch(err) { alert(err.message); publish.disabled = false; publish.textContent = "إعادة المحاولة"; }
+        });
+        body.append(publish);
+      }
+      row.append(body); box.append(row);
     });
   } catch(e) { box.textContent = e.message; }
 }
