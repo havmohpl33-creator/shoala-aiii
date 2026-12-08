@@ -39,7 +39,9 @@ async function loadVideos() {
       const row = document.createElement("article"); row.className = "plan-item";
       const body = document.createElement("div"); body.className = "plan-body";
       const title = document.createElement("b"); title.textContent = v.snippet?.title || "فيديو";
-      const meta = document.createElement("p"); meta.textContent = "المشاهدات: " + number(v.statistics?.viewCount) + " · الحالة: " + (v.status?.privacyStatus || "—");
+      const meta = document.createElement("p");
+      const scheduledText = v.status?.publishAt ? " · موعد النشر: " + new Date(v.status.publishAt).toLocaleString("ar") : "";
+      meta.textContent = "المشاهدات: " + number(v.statistics?.viewCount) + " · الحالة: " + (v.status?.privacyStatus || "—") + scheduledText;
       const link = document.createElement("a"); link.href = "https://www.youtube.com/watch?v=" + encodeURIComponent(v.id); link.target = "_blank"; link.rel = "noopener"; link.textContent = "فتح الفيديو";
       body.append(title, meta, link);
       if (v.status?.privacyStatus === "private") {
