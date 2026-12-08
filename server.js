@@ -38,6 +38,43 @@ app.get("/api/status", (req, res) => res.json({
   note: "YouTube OAuth connection is stored in the current server session for initial testing."
 }));
 
+const DEFAULT_CONTENT_PLAN = [
+  { id: "video-ar", type: "فيديو توعوي", language: "AR", title: "ماذا تفعل إذا ضللت طريقك في البرية؟", description: "خطوات عملية للنجاة وطلب المساعدة.", format: "أنيميشن ورسوم توضيحية" },
+  { id: "video-en", type: "فيديو معلوماتي", language: "EN", title: "How to Build an Emergency Shelter", description: "Basic shelter principles and safety considerations.", format: "Animation and illustrations" },
+  { id: "post-ar", type: "منشور توعوي", language: "AR", title: "3 أشياء احتفظ بها في حقيبة الطوارئ", description: "معلومة مختصرة مع قائمة أساسية للطوارئ.", format: "منشور توضيحي" },
+  { id: "post-en", type: "منشور معلوماتي", language: "EN", title: "A Simple Rule for Staying Safe Outdoors", description: "Share one practical outdoor safety reminder.", format: "Illustrated post" }
+];
+
+app.get("/api/content-plan", (req, res) => {
+  if (!req.session.contentPlan) {
+    req.session.contentPlan = {
+      items: DEFAULT_CONTENT_PLAN.map(item => ({ ...item })),
+      approved: false,
+      approvedAt: null
+    };
+  }
+  res.json(req.session.contentPlan);
+});
+
+app.post("/api/content-plan/approve", async (req, res) => {
+  if (!req.session.contentPlan) {
+    req.session.contentPlan = {
+      items: DEFAULT_CONTENT_PLAN.map(item => ({ ...item })),
+      approved: false,
+      approvedAt: null
+    };
+  }
+  req.session.contentPlan.approved = true;
+  req.session.contentPlan.approvedAt = new Date().toISOString();
+  try {
+    await new Promise((resolve, reject) => req.session.save(err => err ? reject(err) : resolve()));
+    res.json({ ok: true, ...req.session.contentPlan });
+  } catch (err) {
+    console.error("Content plan approval save failed:", err.message);
+    res.status(500).json({ error: "تعذر حفظ الموافقة. حاول مرة أخرى." });
+  }
+});
+
 app.get("/api/youtube/channel", async (req, res) => {
   const tokens = req.session.youtubeTokens;
   if (!tokens || !tokens.access_token) {
