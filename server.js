@@ -310,7 +310,6 @@ app.post("/api/ai/video/generate", async (req, res) => {
         model: "grok_imagine_1_5_lite",
         promptText: promptText.slice(0, 1000),
         ratio: "720:1280",
-        resolution: "720p",
         duration: 15
       })
     });
