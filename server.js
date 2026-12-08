@@ -3,6 +3,8 @@ const session = require("express-session");
 const helmet = require("helmet");
 const crypto = require("crypto");
 const path = require("path");
+const multer = require("multer");
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 100 * 1024 * 1024 } });
 
 const app = express();
 app.set("trust proxy", 1);
@@ -11,7 +13,9 @@ const APP_BASE_URL = (process.env.APP_BASE_URL || "https://shoala-ai.onrender.co
 const GOOGLE_REDIRECT_URI = `${APP_BASE_URL}/auth/google/callback`;
 const YOUTUBE_SCOPES = [
   "https://www.googleapis.com/auth/youtube.readonly",
-  "https://www.googleapis.com/auth/yt-analytics.readonly"
+  "https://www.googleapis.com/auth/yt-analytics.readonly",
+  "https://www.googleapis.com/auth/youtube.upload",
+  "https://www.googleapis.com/auth/youtube.force-ssl"
 ];
 
 app.use(helmet({ contentSecurityPolicy: false }));
@@ -137,6 +141,85 @@ app.get("/api/youtube/channel", async (req, res) => {
     console.error("YouTube channel fetch error:", err.message);
     res.status(500).json({ error: "حدث خطأ أثناء جلب بيانات القناة." });
   }
+});
+
+
+async function youtubeRequest(req, url, options = {}) {
+  const tokens = req.session.youtubeTokens;
+  if (!tokens || !tokens.access_token) throw Object.assign(new Error("حساب YouTube غير متصل. أعد الربط أولًا."), { status: 401 });
+  const response = await fetch(url, { ...options, headers: { Authorization: `Bearer ${tokens.access_token}`, ...(options.headers || {}) } });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw Object.assign(new Error(data.error?.message || "تعذر تنفيذ طلب YouTube."), { status: response.status });
+  return data;
+}
+
+app.get("/api/youtube/videos", async (req, res) => {
+  try {
+    const channel = await youtubeRequest(req, "https://www.googleapis.com/youtube/v3/channels?part=contentDetails&mine=true");
+    const playlistId = channel.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
+    if (!playlistId) return res.json({ items: [] });
+    const playlist = await youtubeRequest(req, `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,contentDetails&playlistId=${encodeURIComponent(playlistId)}&maxResults=25`);
+    const ids = (playlist.items || []).map(x => x.contentDetails?.videoId).filter(Boolean);
+    if (!ids.length) return res.json({ items: [] });
+    const details = await youtubeRequest(req, `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,status&id=${ids.join(",")}`);
+    res.json({ items: details.items || [] });
+  } catch (err) { res.status(err.status || 500).json({ error: err.message }); }
+});
+
+app.get("/api/youtube/comments", async (req, res) => {
+  try {
+    const channel = await youtubeRequest(req, "https://www.googleapis.com/youtube/v3/channels?part=id&mine=true");
+    const channelId = channel.items?.[0]?.id;
+    if (!channelId) return res.json({ items: [] });
+    const data = await youtubeRequest(req, `https://www.googleapis.com/youtube/v3/commentThreads?part=snippet,replies&allThreadsRelatedToChannelId=${encodeURIComponent(channelId)}&maxResults=50&order=time&textFormat=plainText`);
+    res.json({ items: data.items || [] });
+  } catch (err) { res.status(err.status || 500).json({ error: err.message }); }
+});
+
+app.post("/api/youtube/comments/:commentId/reply", async (req, res) => {
+  try {
+    const textOriginal = String(req.body?.text || "").trim();
+    if (!textOriginal || textOriginal.length > 10000) return res.status(400).json({ error: "اكتب ردًا صالحًا." });
+    const data = await youtubeRequest(req, "https://www.googleapis.com/youtube/v3/comments?part=snippet", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ snippet: { parentId: req.params.commentId, textOriginal } })
+    });
+    res.json({ ok: true, item: data });
+  } catch (err) { res.status(err.status || 500).json({ error: err.message }); }
+});
+
+app.post("/api/youtube/upload", upload.single("video"), async (req, res) => {
+  try {
+    if (!req.file) return res.status(400).json({ error: "اختر ملف فيديو أولًا." });
+    const title = String(req.body.title || "").trim();
+    const description = String(req.body.description || "").trim();
+    if (!title) return res.status(400).json({ error: "عنوان الفيديو مطلوب." });
+    const boundary = "shoala_" + crypto.randomBytes(12).toString("hex");
+    const metadata = { snippet: { title: title.slice(0, 100), description: description.slice(0, 5000), categoryId: "27" }, status: { privacyStatus: "private" } };
+    const body = Buffer.concat([
+      Buffer.from(`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: ${req.file.mimetype || "application/octet-stream"}\r\n\r\n`),
+      req.file.buffer,
+      Buffer.from(`\r\n--${boundary}--`)
+    ]);
+    const data = await youtubeRequest(req, "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=multipart&part=snippet,status", {
+      method: "POST", headers: { "Content-Type": `multipart/related; boundary=${boundary}` }, body
+    });
+    res.json({ ok: true, video: data, message: "تم رفع الفيديو كخاص. لن يصبح عامًا إلا بعد موافقة النشر." });
+  } catch (err) { res.status(err.status || 500).json({ error: err.message }); }
+});
+
+app.post("/api/youtube/videos/:videoId/publish", async (req, res) => {
+  try {
+    if (!req.session.contentPlan?.approved) return res.status(403).json({ error: "اعتمد خطة المحتوى أولًا قبل النشر." });
+    const current = await youtubeRequest(req, `https://www.googleapis.com/youtube/v3/videos?part=status&id=${encodeURIComponent(req.params.videoId)}`);
+    const video = current.items?.[0];
+    if (!video) return res.status(404).json({ error: "الفيديو غير موجود." });
+    const updated = await youtubeRequest(req, "https://www.googleapis.com/youtube/v3/videos?part=status", {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: video.id, status: { ...video.status, privacyStatus: "public" } })
+    });
+    res.json({ ok: true, video: updated });
+  } catch (err) { res.status(err.status || 500).json({ error: err.message }); }
 });
 
 app.get("/auth/google", (req, res) => {
